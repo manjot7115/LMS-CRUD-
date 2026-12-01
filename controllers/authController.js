@@ -1,6 +1,5 @@
 const Students = require("../models/Student");
 const Faculty = require("../models/Faculty");
-// const { hashPassword } = require("../config/authConfig");
 const { hashPassword, comparePassword, generateToken } = require("../config/authConfig");
 
 const registerStudent = async (req, res, next) => {
@@ -88,39 +87,8 @@ const getCurrentUser = async (req, res, next) => {
     }
 };
 
-
-const updateCurrentUser = async (req, res, next) => {
-    try {
-        const Model = req.user.role === "faculty" ? Faculty : Students;
-        const user = await Model.findById(req.user.id);
-        if (!user) {
-            return res.status(404).json({ message: "User not found" });
-        }
-        if (req.body.name !== undefined) user.name = req.body.name;
-        if (req.body.email !== undefined) user.email = req.body.email.toLowerCase();
-        if (req.user.role === "student") {
-            if (req.body.phone_no !== undefined) user.phone_no = req.body.phone_no;
-            if (req.body.gender !== undefined) user.gender = req.body.gender;
-            if (req.body.adress !== undefined) user.adress = req.body.adress;
-        } else {
-            if (req.body.specialization !== undefined) user.specialization = req.body.specialization;
-            if (req.body.department !== undefined) user.department = req.body.department;
-            if (req.body.experience !== undefined) user.experience = req.body.experience;
-        }
-        await user.save();
-        const data = await Model.findById(req.user.id).select("-password");
-        return res.status(200).json({
-            message: "Profile updated successfully",
-            user: data
-        });
-    } catch (error) {
-        next(error);
-    }
-};
-
 module.exports = {
     registerStudent,
     loginUser,
-    getCurrentUser,
-    updateCurrentUser
+    getCurrentUser
 };

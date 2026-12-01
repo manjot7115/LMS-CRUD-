@@ -1,6 +1,5 @@
-
 const mongoose = require('mongoose');
-
+const validator = require("validator");
 const faculty = new mongoose.Schema({
     name: {
         type: String,
@@ -12,7 +11,8 @@ const faculty = new mongoose.Schema({
         required: true,
         unique: true,
         lowercase: true,
-        trim: true
+        trim: true,
+        validate:[validator.isEmail,"Please provide a valid email"],
     },
     password: {
         type: String,
@@ -23,7 +23,8 @@ const faculty = new mongoose.Schema({
         required: true,
         unique: true,
         uppercase: true,
-        trim: true
+        trim: true,
+        validate:[validator.isAlphanumeric,"Employee id can only contain numbers and letters"]
     },
     specialization: {
         type: String,

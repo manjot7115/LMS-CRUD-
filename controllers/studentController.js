@@ -3,7 +3,7 @@ const { hashPassword } = require("../config/authConfig");
 
 const getAllStudents = async (req, res, next) => {
     try {
-        const data = await Students.find().select("-password");
+        const data = await Students.find().select("-password").populate("course");
         return res.status(200).json(data);
     } catch (error) {
         next(error);
@@ -12,16 +12,15 @@ const getAllStudents = async (req, res, next) => {
 
 const getStudentById = async (req, res, next) => {
     try {
-        const data = await Students.findById(req.params.id)
-            .select("-password");
-        if (
-            req.user.role === "student" && _id.toString() !== req.user.id
-        ) {
-            return res.status(403).json({
-                message: "You can access only your own record"
+        const student = await Students.findById(req.params.id).select("-password").populate("course");
+        if (!student) {
+            return res.status(404).json({
+                message: "Student not found"
             });
         }
-        return res.status(200).json(data);
+        return res.status(200).json({
+            message: "Student fetched successfully", student
+        });
     } catch (error) {
         next(error);
     }
@@ -63,17 +62,46 @@ const createStudent = async (req, res, next) => {
             ...(admissionDate !== undefined && { admissionDate }),
             ...(status !== undefined && { status })
         });
-
         const saved = await data.save();
-        const student = await Model.findById(req.user.id).select("-password");
+        const student = await Model.findById(req.user.id).select("-password").populate("course");
         return res.status(201).json({
-            message: "Student created successfully",student
+            message: "Student created successfully", student
         });
     } catch (error) {
         next(error);
     }
 };
 
+// const updateStudent = async (req, res, next) => {
+//     try {
+//         const student = await Students.findById(req.params.id);
+
+//         if (!student) {
+//             return res.status(404).json({
+//                 message: "Student not found"
+//             });
+//         }
+
+//         // Update course only if it is provided
+//         if (req.body.course !== undefined) {
+//             student.course = req.body.course;
+//         }
+
+//         await student.save();
+
+//         // Fetch updated student with complete course details
+//         const updatedStudent = await Students.findById(student._id)
+//             .select("-password")
+//             .populate("course");
+
+//         return res.status(200).json({
+//             message: "Student updated successfully",
+//             student: updatedStudent
+//         });
+//     } catch (error) {
+//         next(error);
+//     }
+// };
 const updateStudent = async (req, res, next) => {
     try {
         const student = await Students.findById(req.params.id);
@@ -82,10 +110,10 @@ const updateStudent = async (req, res, next) => {
                 message: "Student not found"
             });
         }
-        if (req.user.role === "student" && student._id.toString() !== req.user.id) {
-            return res.status(403).json({
-                message: "You can update only your own record"
-            });
+        if (req.user.role === "faculty") {
+            if (req.body.course !== undefined) {
+                student.course = req.body.course;
+            }
         }
         if (req.body.name !== undefined) student.name = req.body.name;
         if (req.body.email !== undefined) student.email = req.body.email.trim().toLowerCase();

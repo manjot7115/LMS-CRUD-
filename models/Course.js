@@ -1,6 +1,5 @@
-
 const mongoose = require('mongoose');
-
+const validator = require("validator");
 const course = new mongoose.Schema({
     courseName: {
         type: String,
@@ -12,7 +11,8 @@ const course = new mongoose.Schema({
         required: true,
         uppercase: true,
         trim: true,
-        unique: true
+        unique: true,
+        validate:[validator.isAlphanumeric,"Course code can only contain numbers and letters"]
     },
     description: {
         type: String,

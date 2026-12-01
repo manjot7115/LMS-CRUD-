@@ -1,5 +1,5 @@
 const mongoose = require("mongoose");
-
+const validator = require("validator");
 const studentSchema = new mongoose.Schema(
     {
         studentId: {
@@ -8,12 +8,13 @@ const studentSchema = new mongoose.Schema(
             unique: true,
             uppercase: true,
             trim: true,
+            validate: [validator.isAlphanumeric, "Student id can only contain numbers and letters"]
         },
 
         name: {
             type: String,
             required: true,
-            trim: true,
+            trim: true
         },
 
         email: {
@@ -22,37 +23,41 @@ const studentSchema = new mongoose.Schema(
             unique: true,
             lowercase: true,
             trim: true,
+            validate: [validator.isEmail, "Please provide a valid email"]
         },
 
         password: {
             type: String,
-            required: true,
+            required: true
         },
 
         phone_no: {
             type: String,
             required: true,
             unique: true,
-            match: [/^[0-9]{10}$/, "Phone number must contain 10 digits"],
+            validate: [validator.isMobilePhone, "Please provide valid phone number"]
         },
 
         course: [
             {
                 type: mongoose.Schema.Types.ObjectId,
                 ref: "Course",
-            },
+            }
         ],
 
         gender: {
             type: String,
             enum: ["Male", "Female", "Others"],
-            required: true,
+            required: true
         },
 
         adress: {
             city: { type: String, trim: true },
             state: { type: String, trim: true },
-            pincode: { type: String, trim: true },
+            pincode: {
+                type: String, trim: true,
+                validate: [(val) => validator.isPostalCode(val, "IN"), "Please provide valid pin code"]
+            },
         },
 
         department: {
