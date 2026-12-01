@@ -39,6 +39,17 @@ const registerStudent = async (req, res, next) => {
     }
 };
 
+const getCookieOptions = (req) => {
+    const isHttps = req.secure || req.headers["x-forwarded-proto"] === "https";
+    return {
+        httpOnly: true,
+        secure: isHttps,
+        sameSite: isHttps ? "none" : "lax",
+        maxAge: 60 * 60 * 1000,
+        path: "/",
+    };
+};
+
 const loginUser = async (req, res, next) => {
     try {
         const { id, password } = req.body;
@@ -59,6 +70,7 @@ const loginUser = async (req, res, next) => {
         }
 
         const token = generateToken(user._id, role);
+        res.cookie("token", token, getCookieOptions(req));
         return res.status(200).json({
             message: "Login successful",
             token,
@@ -72,6 +84,12 @@ const loginUser = async (req, res, next) => {
     } catch (error) {
         next(error);
     }
+};
+
+const logoutUser = (req, res) => {
+    const { maxAge, ...clearOptions } = getCookieOptions(req);
+    res.clearCookie("token", clearOptions);
+    return res.status(200).json({ message: "Logged out successfully" });
 };
 
 const getCurrentUser = async (req, res, next) => {
@@ -90,5 +108,6 @@ const getCurrentUser = async (req, res, next) => {
 module.exports = {
     registerStudent,
     loginUser,
+    logoutUser,
     getCurrentUser
 };

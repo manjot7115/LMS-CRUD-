@@ -11,10 +11,17 @@ const allowedOrigins = (process.env.FRONTEND_URL || "")
 app.use((req, res, next) => {
     const requestOrigin = req.headers.origin;
     if (allowedOrigins.length === 0) {
-        res.setHeader("Access-Control-Allow-Origin", "*");
+        if (requestOrigin) {
+            res.setHeader("Access-Control-Allow-Origin", requestOrigin);
+            res.setHeader("Vary", "Origin");
+            res.setHeader("Access-Control-Allow-Credentials", "true");
+        } else {
+            res.setHeader("Access-Control-Allow-Origin", "*");
+        }
     } else if (requestOrigin && allowedOrigins.includes(requestOrigin)) {
         res.setHeader("Access-Control-Allow-Origin", requestOrigin);
         res.setHeader("Vary", "Origin");
+        res.setHeader("Access-Control-Allow-Credentials", "true");
     }
     res.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS");
     res.setHeader("Access-Control-Allow-Headers", "Content-Type,Authorization");

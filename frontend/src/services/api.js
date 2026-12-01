@@ -1,5 +1,4 @@
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '');
-const TOKEN_KEY = 'lms_token';
 
 export class ApiError extends Error {
   constructor(message, status, data = null) {
@@ -10,28 +9,12 @@ export class ApiError extends Error {
   }
 }
 
-export function getStoredToken() {
-  return localStorage.getItem(TOKEN_KEY);
-}
-
-export function setStoredToken(token) {
-  if (token) {
-    localStorage.setItem(TOKEN_KEY, token);
-  } else {
-    localStorage.removeItem(TOKEN_KEY);
-  }
-}
-
 async function request(endpoint, options = {}) {
   const { method = 'GET', body, headers = {}, skipAuthRedirect = false } = options;
-  const token = getStoredToken();
 
   const requestHeaders = { ...headers };
   if (body !== undefined) {
     requestHeaders['Content-Type'] = 'application/json';
-  }
-  if (token) {
-    requestHeaders.Authorization = `Bearer ${token}`;
   }
 
   let response;
@@ -39,6 +22,7 @@ async function request(endpoint, options = {}) {
     response = await fetch(`${API_BASE_URL}${endpoint}`, {
       method,
       headers: requestHeaders,
+      credentials: 'include',
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
@@ -59,7 +43,6 @@ async function request(endpoint, options = {}) {
 
   if (!response.ok) {
     if (response.status === 401 && !skipAuthRedirect) {
-      setStoredToken(null);
       window.dispatchEvent(new CustomEvent('auth:unauthorized'));
     }
     const message = data?.message || `Request failed with status ${response.status}`;
@@ -100,7 +83,15 @@ export const authApi = {
       body: credentials,
       skipAuthRedirect: true,
     }),
-  me: () => request('/auth/me'),
+  logout: () =>
+    request('/auth/logout', {
+      method: 'POST',
+      skipAuthRedirect: true,
+    }),
+  me: () =>
+    request('/auth/me', {
+      skipAuthRedirect: true,
+    }),
 };
 
 export const courseApi = {

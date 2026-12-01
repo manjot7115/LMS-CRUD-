@@ -1,7 +1,7 @@
 const express = require("express");
 const router = express.Router();
 
-const { registerStudent, loginUser, getCurrentUser} = require("../controllers/authController");
+const { registerStudent, loginUser, logoutUser, getCurrentUser} = require("../controllers/authController");
 const { getAllStudents, getStudentById, createStudent, updateStudent, deleteStudent } = require("../controllers/studentController");
 const { registerFaculty, getAllFaculty, getFacultyById, updateFaculty } = require("../controllers/facultyController");
 const { getAllCourses, getCourseById, createCourse, updateCourse, deleteCourse } = require("../controllers/courseController");
@@ -9,6 +9,7 @@ const { authenticate } = require("../middleware/authMiddleware");
 const { allowRoles } = require("../middleware/roleMiddleware");
 
 router.post("/auth/login", loginUser);
+router.post("/auth/logout", logoutUser);
 router.post("/auth/register", authenticate, allowRoles("faculty"), registerStudent);
 router.get("/auth/me", authenticate, getCurrentUser);
 router.get("/students", getAllStudents);

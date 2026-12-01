@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { authApi, getStoredToken, setStoredToken } from '../services/api';
+import { authApi } from '../services/api';
 
 const AuthContext = createContext(null);
 
@@ -13,24 +13,16 @@ function deriveRoleFromUser(user) {
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [role, setRole] = useState(null);
-  const [token, setToken] = useState(() => getStoredToken());
-  const [loading, setLoading] = useState(() => Boolean(getStoredToken()));
+  const [loading, setLoading] = useState(true);
 
   const clearSession = useCallback(() => {
-    setStoredToken(null);
-    setToken(null);
+    localStorage.removeItem('lms_token');
     setUser(null);
     setRole(null);
   }, []);
 
   const loadCurrentUser = useCallback(async () => {
-    const activeToken = getStoredToken();
-    if (!activeToken) {
-      clearSession();
-      setLoading(false);
-      return null;
-    }
-
+    localStorage.removeItem('lms_token');
     try {
       const data = await authApi.me();
       const fetchedUser = data?.user || null;
@@ -41,7 +33,6 @@ export function AuthProvider({ children }) {
       }
       setUser(fetchedUser);
       setRole(derivedRole);
-      setToken(activeToken);
       return { user: fetchedUser, role: derivedRole };
     } catch {
       clearSession();
@@ -66,8 +57,6 @@ export function AuthProvider({ children }) {
 
   const login = async (id, password) => {
     const data = await authApi.login({ id: id.trim(), password });
-    setStoredToken(data.token);
-    setToken(data.token);
 
     try {
       const meData = await authApi.me();
@@ -83,16 +72,20 @@ export function AuthProvider({ children }) {
     }
   };
 
-  const logout = useCallback(() => {
+  const logout = useCallback(async () => {
+    try {
+      await authApi.logout();
+    } catch {
+      // Clear client auth state even if the network request fails
+    }
     clearSession();
   }, [clearSession]);
 
   const value = {
     user,
     role,
-    token,
     loading,
-    isAuthenticated: Boolean(token && user && role),
+    isAuthenticated: Boolean(user && role),
     login,
     logout,
     refreshUser: loadCurrentUser,
